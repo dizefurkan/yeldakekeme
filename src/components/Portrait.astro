@@ -1,0 +1,15 @@
+---
+import Img from './Img.astro';
+import portrait from '../assets/site/yelda-kekeme.webp';
+interface Props { size?: string; class?: string }
+const { size = '7rem', class: cls } = Astro.props;
+---
+<div class:list={['portrait', cls]} style={`--size:${size}`}>
+  <Img class="portrait__img" src={portrait} alt="Yelda Kekeme, elinde fotoğraf makinesiyle" widths={[160, 350]} sizes={size} loading="eager" />
+</div>
+
+<style>
+  .portrait { width: var(--size); height: var(--size); border-radius: 50%; overflow: hidden; flex-shrink: 0; background: var(--bg-2); }
+  .portrait :global(.portrait__img) { width: 100%; height: 100%; }
+  .portrait :global(img) { width: 100%; height: 100%; object-fit: cover; }
+</style>

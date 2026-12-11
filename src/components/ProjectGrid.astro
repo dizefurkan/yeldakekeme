@@ -1,0 +1,46 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ProjectTile from './ProjectTile.astro';
+import { categories } from '../data/site';
+interface Props { projects: CollectionEntry<'projects'>[]; filters?: boolean }
+const { projects, filters = true } = Astro.props;
+const cats = Object.entries(categories)
+  .map(([key, label]) => ({ key, label, n: projects.filter((p) => p.data.category === key).length }))
+  .filter((c) => c.n > 0);
+---
+<div class="pgrid-wrap">
+  {filters && (
+    <div class="tabs" role="tablist" aria-label="Kategoriler">
+      <button class="tab is-active" data-filter="all" role="tab" aria-selected="true">Tümü <span>{projects.length}</span></button>
+      {cats.map((c) => <button class="tab" data-filter={c.key} role="tab" aria-selected="false">{c.label} <span>{c.n}</span></button>)}
+    </div>
+  )}
+  <div class="pgrid">
+    {projects.map((p, i) => <div class="pgrid__item" data-category={p.data.category}><ProjectTile project={p} eager={i < 6} /></div>)}
+  </div>
+</div>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('.pgrid-wrap').forEach((wrap) => {
+      const tabs = wrap.querySelectorAll<HTMLButtonElement>('[data-filter]');
+      const items = wrap.querySelectorAll<HTMLElement>('.pgrid__item');
+      tabs.forEach((t) => t.addEventListener('click', () => {
+        const f = t.dataset.filter!;
+        tabs.forEach((b) => { b.classList.toggle('is-active', b === t); b.setAttribute('aria-selected', String(b === t)); });
+        items.forEach((it) => (it.hidden = f !== 'all' && it.dataset.category !== f));
+      }));
+    });
+  });
+</script>
+
+<style>
+  .tabs { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); margin-bottom: clamp(1.25rem, 2.5vw, 2rem); }
+  .tab { white-space: nowrap; padding: 0.85rem 0.9rem; font-size: 0.875rem; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.2s; }
+  .tab span { font-size: 0.75em; margin-left: 0.15rem; }
+  .tab:hover { color: var(--ink); }
+  .tab.is-active { color: var(--ink); border-color: var(--ink); font-weight: 500; }
+  .pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 2.5vw, 2.25rem) clamp(0.5rem, 1.2vw, 1rem); }
+  .pgrid__item[hidden] { display: none; }
+  @media (max-width: 1100px) { .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

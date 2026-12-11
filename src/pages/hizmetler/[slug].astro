@@ -1,0 +1,69 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ProjectGrid from '../../components/ProjectGrid.astro';
+import { services, type Service } from '../../data/services';
+import { whatsappLink } from '../../data/site';
+import { breadcrumbSchema, businessSchema } from '../../data/schema';
+
+export function getStaticPaths() {
+  return services.map((service) => ({ params: { slug: service.slug }, props: { service } }));
+}
+const { service } = Astro.props as { service: Service };
+const projects = (await getCollection('projects', ({ data }) => !data.draft && service.categories.includes(data.category)))
+  .sort((a, b) => a.data.order - b.data.order);
+const others = services.filter((s) => s.slug !== service.slug);
+const faq = service.faq.filter((f) => !f.a.startsWith('TODO'));
+
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'Service', name: service.title, description: service.seoDescription, serviceType: service.title,
+    provider: { '@id': new URL('/#business', Astro.site).href }, areaServed: ['İstanbul', 'Bodrum', 'Türkiye'] },
+  businessSchema(Astro.site!),
+  breadcrumbSchema(Astro.site!, [{ name: 'Ana sayfa', path: '/' }, { name: service.title, path: `/hizmetler/${service.slug}` }]),
+  ...(faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : []),
+];
+---
+<Base title={service.seoTitle} description={service.seoDescription} jsonLd={jsonLd}>
+  <section class="container shead">
+    <p class="eyebrow">Hizmetler · İstanbul & Bodrum</p>
+    <h1>{service.title}</h1>
+    <p class="lead">{service.intro}</p>
+    <ul class="sinc">{service.includes.map((i) => <li>{i}</li>)}</ul>
+    <div class="sactions">
+      <a href="/iletisim" class="btn btn--solid">Teklif alın</a>
+      <a href={whatsappLink(`Merhaba Yelda, ${service.title.toLowerCase()} için bilgi almak istiyorum.`)} class="btn" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </section>
+
+  <section class="container">
+    <ProjectGrid projects={projects} filters={false} />
+  </section>
+
+  {faq.length > 0 && (
+    <section class="container section sfaq">
+      <h2>Sık sorulan sorular</h2>
+      {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+    </section>
+  )}
+
+  <nav class="container sothers" aria-label="Diğer hizmetler">
+    <p class="eyebrow">Diğer hizmetler</p>
+    <ul>{others.map((s) => <li><a class="link-line" href={`/hizmetler/${s.slug}`}>{s.title}</a></li>)}</ul>
+  </nav>
+</Base>
+
+<style>
+  .shead { padding-block: clamp(2rem, 5vw, 3.5rem); display: grid; gap: 0.75rem; justify-items: start; }
+  .shead .lead { max-width: 44rem; }
+  .sinc { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.25rem; }
+  .sinc li { font-size: 0.8125rem; padding: 0.35rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); }
+  .sactions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  .sfaq { max-width: 50rem; }
+  .sfaq h2 { margin-bottom: 1rem; }
+  details { border-top: 1px solid var(--line); padding-block: 1rem; }
+  summary { cursor: pointer; font-weight: 500; }
+  details p { padding-top: 0.5rem; color: var(--ink-2); }
+  .sothers { padding-top: clamp(2.5rem, 5vw, 4rem); }
+  .sothers ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: 0.5rem; }
+</style>

@@ -1,0 +1,15 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Profile from '../components/Profile.astro';
+import ProjectGrid from '../components/ProjectGrid.astro';
+import { personSchema, businessSchema } from '../data/schema';
+
+const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+---
+<Base jsonLd={[personSchema(Astro.site!), businessSchema(Astro.site!)]}>
+  <Profile />
+  <section class="container" aria-label="Projeler">
+    <ProjectGrid projects={projects} />
+  </section>
+</Base>

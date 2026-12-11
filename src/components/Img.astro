@@ -1,0 +1,40 @@
+---
+// Astro <Image> + bulanık önizleme (LQIP). Görsel yüklenince önizlemenin üzerine yumuşakça gelir.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import lqip from '../data/lqip.json';
+
+type Props = {
+  src: ImageMetadata;
+  alt: string;
+  widths?: number[];
+  sizes?: string;
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  class?: string;
+};
+const { src, class: cls, ...rest } = Astro.props;
+// Dosya adından anahtar: ".../em-sherif-01.webp" → "em-sherif-01".
+// Not: `src.src`'ye erişmek Astro'nun orijinal dosyayı da çıktıya kopyalamasına yol açar
+// (build ~150 MB büyür). Bu yüzden izlenmeyen `fsPath` / ham src kullanılır.
+const raw: string =
+  (src as unknown as { fsPath?: string }).fsPath ??
+  (src as unknown as Record<symbol, string>)[Symbol.for('astro:image-asset:raw-src')] ??
+  '';
+const key = decodeURIComponent(raw.split('?')[0].split('/').pop() ?? '').split('.')[0];
+const ph = (lqip as Record<string, string>)[key];
+---
+<div class:list={['lq', cls]} style={ph ? `--lq:url(${ph})` : undefined}>
+  <Image src={src} {...rest} />
+</div>
+
+<style>
+  .lq { position: relative; overflow: hidden; background: var(--bg-2); }
+  .lq::before {
+    content: ''; position: absolute; inset: -24px; z-index: 0;
+    background: var(--lq, none) center / cover no-repeat; filter: blur(18px); transform: scale(1.05);
+  }
+  .lq :global(img) { position: relative; z-index: 1; }
+  :global(.js) .lq :global(img) { opacity: 0; transition: opacity 0.6s var(--ease); }
+  :global(.js) .lq :global(img.is-loaded) { opacity: 1; }
+</style>

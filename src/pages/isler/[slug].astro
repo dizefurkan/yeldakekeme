@@ -1,0 +1,85 @@
+---
+import { getImage } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Gallery from '../../components/Gallery.astro';
+import Img from '../../components/Img.astro';
+import ProjectTile from '../../components/ProjectTile.astro';
+import { categories } from '../../data/site';
+import { services } from '../../data/services';
+import { breadcrumbSchema } from '../../data/schema';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, i) => {
+    const sameCat = projects.filter((p) => p.id !== project.id && p.data.category === project.data.category);
+    const others = projects.filter((p) => p.id !== project.id && p.data.category !== project.data.category);
+    return { params: { slug: project.id }, props: { project, more: [...sameCat, ...others].slice(0, 6) } };
+  });
+}
+
+const { project, more } = Astro.props;
+const { Content } = await render(project);
+const hasStory = !!project.body && !project.body.trim().startsWith('TODO');
+const d = project.data;
+const og = await getImage({ src: d.cover, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const related = services.filter((s) => s.categories.includes(d.category));
+const loc = d.location !== 'TODO' ? d.location : null;
+const title = d.seoTitle ?? `${d.title} — ${categories[d.category]} Fotoğraf Çekimi${loc ? `, ${loc}` : ''}`;
+const description = d.seoDescription ?? d.summary;
+const meta = [d.client !== d.title ? d.client : null, loc, d.year, categories[d.category]].filter(Boolean);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org', '@type': 'CreativeWork', name: d.title, description,
+    dateCreated: String(d.year), ...(loc ? { locationCreated: { '@type': 'Place', name: loc } } : {}),
+    creator: { '@id': new URL('/#person', Astro.site).href }, image: new URL(og.src, Astro.site).href,
+    url: new URL(`/isler/${project.id}`, Astro.site).href,
+  },
+  breadcrumbSchema(Astro.site!, [{ name: 'Ana sayfa', path: '/' }, { name: 'İşler', path: '/isler' }, { name: d.title, path: `/isler/${project.id}` }]),
+];
+---
+<Base title={title} description={description} image={og.src} type="article" jsonLd={jsonLd}>
+  <header class="container phead">
+    <a href="/" class="eyebrow back link-line">← Tüm işler</a>
+    <h1>{d.title}</h1>
+    <p class="phead__meta">{meta.join(' · ')}</p>
+    {hasStory ? <div class="prose"><Content /></div> : <p class="lead">{d.summary}</p>}
+  </header>
+
+  <div class="pcover"><Img src={d.cover} alt={d.coverAlt} widths={[700, 1200, 1800]} sizes="(min-width: 1180px) 1100px, 100vw" loading="eager" fetchpriority="high" /></div>
+  <Gallery items={d.gallery} />
+
+  <section class="container pinfo">
+    <dl>
+      {d.credits.map((c) => <div><dt>{c.role}</dt><dd>{c.name}</dd></div>)}
+    </dl>
+    <div class="pinfo__links">
+      {d.behance.map((u, i) => <a class="link-line" href={u} target="_blank" rel="noopener">Behance{d.behance.length > 1 ? ` ${i + 1}` : ''} ↗</a>)}
+      {related.map((s) => <a class="link-line" href={`/hizmetler/${s.slug}`}>{s.title}</a>)}
+    </div>
+    <a href="/iletisim" class="btn btn--solid">Benzer bir çekim için iletişime geçin</a>
+  </section>
+
+  <section class="container more">
+    <h2>Diğer projeler</h2>
+    <div class="more__grid">{more.map((p) => <ProjectTile project={p} />)}</div>
+  </section>
+</Base>
+
+<style>
+  .phead { max-width: calc(1100px + var(--gutter) * 2); padding-block: clamp(2rem, 5vw, 3.5rem) clamp(1.25rem, 3vw, 2rem); display: grid; gap: 0.6rem; justify-items: start; }
+  .back { margin-bottom: 0.5rem; }
+  .phead__meta { color: var(--muted); font-size: 0.9rem; }
+  .phead .lead, .phead .prose { margin-top: 0.5rem; max-width: 44rem; }
+  .pcover { max-width: 1100px; margin: 0 auto clamp(0.5rem, 1vw, 0.75rem); padding-inline: var(--gutter); }
+  .pcover :global(img) { width: 100%; height: auto; background: var(--bg-2); }
+  .pinfo { max-width: calc(1100px + var(--gutter) * 2); padding-block: clamp(2rem, 4vw, 3rem); display: grid; gap: 1.5rem; justify-items: start; }
+  .pinfo dl { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; font-size: 0.9rem; }
+  .pinfo dt { color: var(--muted); font-size: var(--fs-small); }
+  .pinfo__links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.9rem; color: var(--ink-2); }
+  .more { border-top: 1px solid var(--line); padding-top: clamp(2rem, 4vw, 3rem); }
+  .more h2 { margin-bottom: 1.25rem; }
+  .more__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 2.5vw, 2.25rem) clamp(0.5rem, 1.2vw, 1rem); }
+  @media (max-width: 1100px) { .more__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

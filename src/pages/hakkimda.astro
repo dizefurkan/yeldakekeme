@@ -1,0 +1,96 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Img from '../components/Img.astro';
+import Profile from '../components/Profile.astro';
+import { site } from '../data/site';
+import { services } from '../data/services';
+import { personSchema, breadcrumbSchema } from '../data/schema';
+import { ablative, floorTen } from '../data/text';
+
+// Not: Metinler Behance'teki işlere dayanan bir taslaktır; Yelda'nın kendi sesiyle güncellenecek.
+const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+const clients = [...new Set(projects.filter((p) => p.data.category !== 'model-portre' && !p.data.client.startsWith('TODO')).map((p) => p.data.client))];
+const firstYear = Math.min(...projects.map((p) => p.data.date?.getFullYear() ?? p.data.year));
+const byYear = new Map<number, typeof projects>();
+for (const p of [...projects].sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0))) {
+  const y = p.data.date?.getFullYear() ?? p.data.year;
+  byYear.set(y, [...(byYear.get(y) ?? []), p]);
+}
+const years = [...byYear.entries()].sort((a, b) => b[0] - a[0]);
+const teamMap = new Map<string, Set<string>>();
+for (const c of projects.flatMap((p) => p.data.credits)) {
+  if (c.name === site.name || c.role === 'Şef') continue;
+  teamMap.set(c.name, (teamMap.get(c.name) ?? new Set()).add(c.role));
+}
+const team = [...teamMap].map(([name, roles]) => ({ name, role: [...roles].join(', ') }));
+const strip = ['parle-yalikavak', 'livia', 'birdcage33-hotel', 'fami'].map((id) => projects.find((p) => p.id === id)).filter(Boolean) as typeof projects;
+---
+<Base
+  title="Hakkımda — Yelda Kekeme, İstanbul Yemek Fotoğrafçısı"
+  description={`İstanbul merkezli yemek, restoran ve hospitality fotoğrafçısı Yelda Kekeme. ${ablative(firstYear)} bu yana ${ablative(floorTen(clients.length))} fazla restoran, otel ve markayla çalıştı.`}
+  jsonLd={[personSchema(Astro.site!), breadcrumbSchema(Astro.site!, [{ name: 'Ana sayfa', path: '/' }, { name: 'Hakkımda', path: '/hakkimda' }])]}
+>
+  <Profile as="p" />
+
+  <section class="container about">
+    <h1>Hakkımda</h1>
+    <div class="prose">
+      <p>{`${ablative(firstYear)} bu yana İstanbul'da restoranlar, oteller ve markalar için çekim yapıyorum. Şehrin fine dining mutfaklarından Yalıkavak'taki sahil restoranlarına, seramik atölyelerinden otel havuzlarına kadar ${ablative(floorTen(clients.length))} fazla markayla çalıştım.`}</p>
+      <p>Çekimlerim genellikle menü, sosyal medya ve marka kimliği için kullanılıyor. Tabak çekimlerinin yanında mekanın atmosferini, şefleri ve ekibi, servis anlarını da kareye almayı seviyorum; bir restoranın ne hissettirdiğini anlatan şey çoğu zaman bu detaylar oluyor.</p>
+    </div>
+  </section>
+
+  <section class="container strip">
+    {strip.map((p) => (
+      <a href={`/isler/${p.id}`} data-fade>
+        <Img class="strip__img" src={p.data.cover} alt={p.data.coverAlt} widths={[400, 700]} sizes="(min-width: 900px) 24vw, 50vw" />
+      </a>
+    ))}
+  </section>
+
+  <section class="container cv">
+    <div class="cv__row">
+      <h2>Uzmanlık</h2>
+      <ul>{services.map((s) => <li><a class="link-line" href={`/hizmetler/${s.slug}`}>{s.title}</a></li>)}</ul>
+    </div>
+    <div class="cv__row">
+      <h2>Seçili işler</h2>
+      <div class="years">
+        {years.map(([y, list]) => (
+          <div><span>{y}</span><p>{list.slice(0, 10).map((p, i) => <>{i > 0 && ', '}<a class="link-line" href={`/isler/${p.id}`}>{p.data.title}</a></>)}</p></div>
+        ))}
+      </div>
+    </div>
+    {team.length > 0 && (
+      <div class="cv__row">
+        <h2>Ekip</h2>
+        <ul>{team.map((t) => <li>{t.name} <span class="muted">— {t.role}</span></li>)}</ul>
+      </div>
+    )}
+    <div class="cv__row">
+      <h2>Müşteriler</h2>
+      <p class="clients">{clients.join(', ')}</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .about { display: grid; gap: 1rem; padding-block: clamp(1rem, 3vw, 2rem) clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--line); padding-top: clamp(2rem, 4vw, 3rem); }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(0.5rem, 1.2vw, 1rem); }
+  .strip a { aspect-ratio: 4 / 5; overflow: hidden; border-radius: 4px; background: var(--bg-2); }
+  .strip :global(.strip__img) { height: 100%; }
+  .strip :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .cv { padding-top: clamp(2.5rem, 5vw, 4rem); display: grid; }
+  .cv__row { display: grid; grid-template-columns: 14rem 1fr; gap: 1rem; padding-block: 1.5rem; border-top: 1px solid var(--line); }
+  .cv__row h2 { font-size: 1rem; }
+  .cv__row ul { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
+  .years { display: grid; gap: 0.75rem; }
+  .years > div { display: grid; grid-template-columns: 4rem 1fr; color: var(--ink-2); }
+  .years span { color: var(--ink); font-weight: 500; }
+  .clients, .muted { color: var(--ink-2); }
+  @media (max-width: 800px) {
+    .strip { grid-template-columns: repeat(2, 1fr); }
+    .cv__row { grid-template-columns: 1fr; }
+  }
+</style>

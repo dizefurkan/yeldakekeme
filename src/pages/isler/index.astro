@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ProjectGrid from '../../components/ProjectGrid.astro';
+import { breadcrumbSchema } from '../../data/schema';
+const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+---
+<Base
+  title="İşler — Yemek, Restoran ve Hospitality Fotoğraf Projeleri"
+  description="Yelda Kekeme'nin restoran, otel ve marka projeleri. İstanbul ve Bodrum'da yemek, mekan, ürün ve portre çekimlerinden seçkiler."
+  jsonLd={breadcrumbSchema(Astro.site!, [{ name: 'Ana sayfa', path: '/' }, { name: 'İşler', path: '/isler' }])}
+>
+  <section class="container head">
+    <h1>İşler</h1>
+    <p class="lead">Restoranlar, oteller ve markalar için yapılan çekimlerden {projects.length} proje.</p>
+  </section>
+  <section class="container"><ProjectGrid projects={projects} /></section>
+</Base>
+<style>
+  .head { padding-block: clamp(2rem, 5vw, 3.5rem) 1rem; display: grid; gap: 0.5rem; }
+</style>
