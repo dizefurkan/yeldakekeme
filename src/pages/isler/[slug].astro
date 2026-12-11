@@ -1,4 +1,5 @@
 ---
+import { link } from '../../data/url';
 import { getImage } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
@@ -33,15 +34,15 @@ const jsonLd = [
   {
     '@context': 'https://schema.org', '@type': 'CreativeWork', name: d.title, description,
     dateCreated: String(d.year), ...(loc ? { locationCreated: { '@type': 'Place', name: loc } } : {}),
-    creator: { '@id': new URL('/#person', Astro.site).href }, image: new URL(og.src, Astro.site).href,
-    url: new URL(`/isler/${project.id}`, Astro.site).href,
+    creator: { '@id': new URL(link('/#person'), Astro.site).href }, image: new URL(og.src, Astro.site).href,
+    url: new URL(link(`/isler/${project.id}`), Astro.site).href,
   },
   breadcrumbSchema(Astro.site!, [{ name: 'Ana sayfa', path: '/' }, { name: 'İşler', path: '/isler' }, { name: d.title, path: `/isler/${project.id}` }]),
 ];
 ---
 <Base title={title} description={description} image={og.src} type="article" jsonLd={jsonLd}>
   <header class="container phead">
-    <a href="/" class="eyebrow back link-line">← Tüm işler</a>
+    <a href={link('/')} class="eyebrow back link-line">← Tüm işler</a>
     <h1>{d.title}</h1>
     <p class="phead__meta">{meta.join(' · ')}</p>
     {hasStory ? <div class="prose"><Content /></div> : <p class="lead">{d.summary}</p>}
@@ -56,9 +57,9 @@ const jsonLd = [
     </dl>
     <div class="pinfo__links">
       {d.behance.map((u, i) => <a class="link-line" href={u} target="_blank" rel="noopener">Behance{d.behance.length > 1 ? ` ${i + 1}` : ''} ↗</a>)}
-      {related.map((s) => <a class="link-line" href={`/hizmetler/${s.slug}`}>{s.title}</a>)}
+      {related.map((s) => <a class="link-line" href={link(`/hizmetler/${s.slug}`)}>{s.title}</a>)}
     </div>
-    <a href="/iletisim" class="btn btn--solid">Benzer bir çekim için iletişime geçin</a>
+    <a href={link('/iletisim')} class="btn btn--solid">Benzer bir çekim için iletişime geçin</a>
   </section>
 
   <section class="container more">

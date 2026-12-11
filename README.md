@@ -1,7 +1,7 @@
 # yeldakekeme.com
 
 Yelda Kekeme — yemek, restoran ve hospitality fotoğrafçısı portfolyo sitesi.
-Astro + GSAP (ScrollTrigger, SplitText) + Lenis · Vercel.
+Astro + Lenis · GitHub Pages (GitHub Actions ile otomatik yayın).
 
 ## Komutlar
 ```bash
@@ -33,3 +33,10 @@ npm run import-behance   # data/clients.mjs'e göre src/content/projects/*.md ve
 
 ## Açık kalanlar
 `grep -rn TODO src data/clients.mjs` — e-posta/WhatsApp, SSS cevapları, iki projenin konumu.
+
+## Yayın (GitHub Pages)
+- `main`'e her push'ta `.github/workflows/deploy.yml` build alıp GitHub Pages'e yayınlar.
+- Tek seferlik: repo → **Settings → Pages → Source: GitHub Actions**.
+- Özel domain yokken adres: `https://dizefurkan.github.io/yeldakekeme/` (alt yol `BASE_PATH` ile otomatik ayarlanır).
+- Domain bağlamak: Settings → Pages → Custom domain. Sonraki build'de linkler kendiliğinden kök adrese geçer.
+- İç linkler her zaman `src/data/url.ts` içindeki `link()` / `file()` ile yazılmalı (alt yolda çalışması için).

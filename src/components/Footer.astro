@@ -1,4 +1,5 @@
 ---
+import { link } from '../data/url';
 import { site, whatsappLink } from '../data/site';
 import { services } from '../data/services';
 const year = new Date().getFullYear();
@@ -11,12 +12,12 @@ const year = new Date().getFullYear();
         <p class="eyebrow">Restoran, otel, ürün ve portre çekimleri · {site.city}</p>
       </div>
       <div class="footer__actions">
-        <a class="btn btn--solid" href="/iletisim">İletişime geçin</a>
+        <a class="btn btn--solid" href={link('/iletisim')}>İletişime geçin</a>
         <a class="btn" href={whatsappLink()} target="_blank" rel="noopener">WhatsApp</a>
       </div>
     </div>
     <div class="footer__bottom">
-      <ul>{services.map((s) => <li><a class="link-line" href={`/hizmetler/${s.slug}`}>{s.title}</a></li>)}</ul>
+      <ul>{services.map((s) => <li><a class="link-line" href={link(`/hizmetler/${s.slug}`)}>{s.title}</a></li>)}</ul>
       <ul>
         <li><a class="link-line" href={`mailto:${site.email}`}>{site.email}</a></li>
         <li><a class="link-line" href={site.instagram} target="_blank" rel="noopener">Instagram</a></li>

@@ -1,4 +1,5 @@
 ---
+import { link } from '../data/url';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Img from '../components/Img.astro';
@@ -43,7 +44,7 @@ const strip = ['parle-yalikavak', 'livia', 'birdcage33-hotel', 'fami'].map((id) 
 
   <section class="container strip">
     {strip.map((p) => (
-      <a href={`/isler/${p.id}`} data-fade>
+      <a href={link(`/isler/${p.id}`)} data-fade>
         <Img class="strip__img" src={p.data.cover} alt={p.data.coverAlt} widths={[400, 700]} sizes="(min-width: 900px) 24vw, 50vw" />
       </a>
     ))}
@@ -52,13 +53,13 @@ const strip = ['parle-yalikavak', 'livia', 'birdcage33-hotel', 'fami'].map((id) 
   <section class="container cv">
     <div class="cv__row">
       <h2>Uzmanlık</h2>
-      <ul>{services.map((s) => <li><a class="link-line" href={`/hizmetler/${s.slug}`}>{s.title}</a></li>)}</ul>
+      <ul>{services.map((s) => <li><a class="link-line" href={link(`/hizmetler/${s.slug}`)}>{s.title}</a></li>)}</ul>
     </div>
     <div class="cv__row">
       <h2>Seçili işler</h2>
       <div class="years">
         {years.map(([y, list]) => (
-          <div><span>{y}</span><p>{list.slice(0, 10).map((p, i) => <>{i > 0 && ', '}<a class="link-line" href={`/isler/${p.id}`}>{p.data.title}</a></>)}</p></div>
+          <div><span>{y}</span><p>{list.slice(0, 10).map((p, i) => <>{i > 0 && ', '}<a class="link-line" href={link(`/isler/${p.id}`)}>{p.data.title}</a></>)}</p></div>
         ))}
       </div>
     </div>

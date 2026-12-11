@@ -1,4 +1,5 @@
 ---
+import { link } from '../data/url';
 // Instagram profili gibi kısa giriş: portre, isim, tanım, rakamlar, butonlar
 import { getCollection } from 'astro:content';
 import Portrait from './Portrait.astro';
@@ -20,7 +21,7 @@ const since = Math.min(...projects.map((p) => p.data.date?.getFullYear() ?? p.da
       <li><strong>{since}</strong>'ten beri</li>
     </ul>
     <div class="profile__actions">
-      <a href="/iletisim" class="btn btn--solid">İletişime geçin</a>
+      <a href={link('/iletisim')} class="btn btn--solid">İletişime geçin</a>
       <a href={whatsappLink()} class="btn" target="_blank" rel="noopener">WhatsApp</a>
       <a href={site.instagram} class="btn" target="_blank" rel="noopener">Instagram</a>
     </div>

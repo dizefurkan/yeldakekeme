@@ -1,11 +1,12 @@
 ---
+import { link } from '../data/url';
 import Base from '../layouts/Base.astro';
 ---
 <Base title="Sayfa bulunamadı" noindex>
   <section class="container nf">
     <p class="eyebrow">404</p>
     <h1>Bu kare kayıp.</h1>
-    <a href="/" class="btn">Ana sayfaya dön</a>
+    <a href={link('/')} class="btn">Ana sayfaya dön</a>
   </section>
 </Base>
 <style>

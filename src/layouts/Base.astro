@@ -5,6 +5,7 @@ import { ClientRouter } from 'astro:transitions';
 import SEO from '../components/SEO.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { file } from '../data/url';
 
 type Props = import('../components/SEO.astro').Props & { footer?: boolean };
 const { footer = true, ...seo } = Astro.props;
@@ -15,8 +16,8 @@ const { footer = true, ...seo } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="icon" href={file('/favicon.svg')} type="image/svg+xml" />
+    <link rel="sitemap" href={file('/sitemap-index.xml')} />
     <SEO {...seo} />
     <ClientRouter />
     <script is:inline>document.documentElement.classList.add('js');</script>

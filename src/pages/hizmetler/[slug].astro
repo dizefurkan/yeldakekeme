@@ -1,4 +1,5 @@
 ---
+import { link } from '../../data/url';
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ProjectGrid from '../../components/ProjectGrid.astro';
@@ -17,7 +18,7 @@ const faq = service.faq.filter((f) => !f.a.startsWith('TODO'));
 
 const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'Service', name: service.title, description: service.seoDescription, serviceType: service.title,
-    provider: { '@id': new URL('/#business', Astro.site).href }, areaServed: ['İstanbul', 'Bodrum', 'Türkiye'] },
+    provider: { '@id': new URL(link('/#business'), Astro.site).href }, areaServed: ['İstanbul', 'Bodrum', 'Türkiye'] },
   businessSchema(Astro.site!),
   breadcrumbSchema(Astro.site!, [{ name: 'Ana sayfa', path: '/' }, { name: service.title, path: `/hizmetler/${service.slug}` }]),
   ...(faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -31,7 +32,7 @@ const jsonLd = [
     <p class="lead">{service.intro}</p>
     <ul class="sinc">{service.includes.map((i) => <li>{i}</li>)}</ul>
     <div class="sactions">
-      <a href="/iletisim" class="btn btn--solid">Teklif alın</a>
+      <a href={link('/iletisim')} class="btn btn--solid">Teklif alın</a>
       <a href={whatsappLink(`Merhaba Yelda, ${service.title.toLowerCase()} için bilgi almak istiyorum.`)} class="btn" target="_blank" rel="noopener">WhatsApp</a>
     </div>
   </section>
@@ -49,7 +50,7 @@ const jsonLd = [
 
   <nav class="container sothers" aria-label="Diğer hizmetler">
     <p class="eyebrow">Diğer hizmetler</p>
-    <ul>{others.map((s) => <li><a class="link-line" href={`/hizmetler/${s.slug}`}>{s.title}</a></li>)}</ul>
+    <ul>{others.map((s) => <li><a class="link-line" href={link(`/hizmetler/${s.slug}`)}>{s.title}</a></li>)}</ul>
   </nav>
 </Base>
 
