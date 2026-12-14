@@ -1,6 +1,6 @@
 ---
 // Ana sayfa açılışı: iki sıra, zıt yönlerde kendiliğinden akan görsel şeridi (sonsuz döngü).
-// Üzerine gelince durmaz, yumuşakça çok yavaşlar; prefers-reduced-motion'da akış yok, elle kaydırılır.
+// Bir görselin üzerine gelince durmaz, yumuşakça çok yavaşlar (boşluklarda değil); prefers-reduced-motion'da akış yok, elle kaydırılır.
 import type { CollectionEntry } from 'astro:content';
 import Img from './Img.astro';
 import { link } from '../data/url';
@@ -51,10 +51,28 @@ const rows = [projects.filter((_, i) => i % 2 === 0), projects.filter((_, i) => 
       };
       frame = requestAnimationFrame(step);
     };
-    root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') tweenTo(SLOW); });
-    root.addEventListener('pointerleave', () => tweenTo(1));
-    root.addEventListener('focusin', () => tweenTo(SLOW));
-    root.addEventListener('focusout', () => tweenTo(1));
+    // Yalnızca bir görselin üzerindeyken yavaşla (aradaki boşluklarda değil).
+    // Şerit hareket ettiği için fare dursa da altındaki öğe değişir; bu yüzden imlecin
+    // altını kısa aralıklarla kontrol ediyoruz.
+    let px = -1, py = -1, inside = false, timer = 0, slow = false;
+    const check = () => {
+      const el = inside ? document.elementFromPoint(px, py) : null;
+      const overImage = !!el?.closest('.marquee__item');
+      if (overImage !== slow) { slow = overImage; tweenTo(slow ? SLOW : 1); }
+    };
+    root.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      px = e.clientX; py = e.clientY; inside = true; check();
+    });
+    root.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      inside = true; clearInterval(timer); timer = window.setInterval(check, 120);
+    });
+    root.addEventListener('pointerleave', () => { inside = false; clearInterval(timer); check(); });
+    // Klavye odağı bir görseldeyken de yavaşla
+    root.addEventListener('focusin', () => { slow = true; tweenTo(SLOW); });
+    root.addEventListener('focusout', () => { slow = false; tweenTo(1); });
+    document.addEventListener('astro:before-swap', () => clearInterval(timer), { once: true });
   }
 
   document.addEventListener('astro:page-load', () => {
