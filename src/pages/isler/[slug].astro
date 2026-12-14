@@ -56,7 +56,7 @@ const jsonLd = [
       {d.credits.map((c) => <div><dt>{c.role}</dt><dd>{c.name}</dd></div>)}
     </dl>
     <div class="pinfo__links">
-      {d.behance.map((u, i) => <a class="link-line" href={u} target="_blank" rel="noopener">Behance{d.behance.length > 1 ? ` ${i + 1}` : ''} ↗</a>)}
+      {d.behance[0] && <a class="link-line" href={d.behance[0]} target="_blank" rel="noopener">Behance'te gör ↗</a>}
       {related.map((s) => <a class="link-line" href={link(`/hizmetler/${s.slug}`)}>{s.title}</a>)}
     </div>
     <a href={link('/iletisim')} class="btn btn--solid">Benzer bir çekim için iletişime geçin</a>
