@@ -1,0 +1,61 @@
+---
+// Ana sayfa girişi: editoryal bir cümle + küçük bilgi sütunu (portre/buton yok; işler ön planda)
+import { getCollection } from 'astro:content';
+import { site, categories } from '../data/site';
+import { link } from '../data/url';
+
+const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
+const since = Math.min(...projects.map((p) => p.data.date?.getFullYear() ?? p.data.year));
+// Öne çıkan müşteriler: featured projelerin müşterileri (tekrarsız)
+const featuredClients = [...new Set(projects.filter((p) => p.data.featured).map((p) => p.data.client))].slice(0, 6);
+const areas = Object.entries(categories)
+  .filter(([key]) => projects.some((p) => p.data.category === key))
+  .map(([, label]) => label);
+---
+<section class="container intro">
+  <h1 class="intro__title">
+    <span class="intro__name">Yelda Kekeme</span>{' '}restoranlar, oteller ve markalar için yemeği, mekanı ve insanı fotoğraflıyor.
+  </h1>
+
+  <dl class="intro__meta">
+    <div>
+      <dt>Konum</dt>
+      <dd>{site.city} · Bodrum · {since}'ten beri</dd>
+    </div>
+    <div>
+      <dt>Alanlar</dt>
+      <dd>{areas.join(', ')}</dd>
+    </div>
+    <div>
+      <dt>Seçili müşteriler</dt>
+      <dd>{featuredClients.join(', ')}</dd>
+    </div>
+    <div>
+      <dt>Çekim için</dt>
+      <dd><a class="intro__cta" href={link('/iletisim')}>İletişime geçin <span aria-hidden="true">→</span></a></dd>
+    </div>
+  </dl>
+</section>
+
+<style>
+  .intro {
+    display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem);
+    align-items: end; padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2rem, 4vw, 3rem);
+  }
+  .intro__title {
+    font-size: clamp(1.75rem, 3.4vw, 3.25rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.03em;
+    color: var(--muted); max-width: 22ch;
+  }
+  .intro__name { color: var(--ink); }
+  .intro__meta { display: grid; gap: 0; font-size: 0.875rem; border-top: 1px solid var(--line); }
+  .intro__meta div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--line); }
+  .intro__meta dt { color: var(--muted); }
+  .intro__meta dd { color: var(--ink); }
+  .intro__cta { font-weight: 500; display: inline-flex; gap: 0.35rem; }
+  .intro__cta span { transition: transform 0.3s var(--ease); }
+  .intro__cta:hover span { transform: translateX(4px); }
+  @media (max-width: 900px) {
+    .intro { grid-template-columns: 1fr; align-items: start; }
+    .intro__meta div { grid-template-columns: 7rem 1fr; }
+  }
+</style>
