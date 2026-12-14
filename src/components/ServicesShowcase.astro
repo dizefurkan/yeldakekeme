@@ -43,6 +43,10 @@ const slides = await Promise.all(services.map(async (s) => ({ s, entry: await ge
           </li>
         ))}
       </ol>
+      <div class="show__hint" aria-hidden="true">
+        <span class="show__count"><span data-count>01</span> / {String(slides.length).padStart(2, '0')}</span>
+        <span class="show__scroll"><span data-hint>Kaydırmaya devam edin</span><span class="show__arrow">↓</span></span>
+      </div>
     </div>
   </div>
 </section>
@@ -60,6 +64,8 @@ const slides = await Promise.all(services.map(async (s) => ({ s, entry: await ge
     const items = [...root.querySelectorAll<HTMLElement>('[data-item]')];
     const credits = [...root.querySelectorAll<HTMLElement>('[data-credit]')];
     const bars = items.map((it) => it.querySelector<HTMLElement>('.show__bar span')!);
+    const count = root.querySelector<HTMLElement>('[data-count]')!;
+    const hint = root.querySelector<HTMLElement>('[data-hint]')!;
     const n = slides.length;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let current = -1;
@@ -72,6 +78,8 @@ const slides = await Promise.all(services.map(async (s) => ({ s, entry: await ge
       current = i;
       items.forEach((it, k) => it.classList.toggle('is-active', k === i));
       credits.forEach((c, k) => c.classList.toggle('is-active', k === i));
+      count.textContent = String(i + 1).padStart(2, '0');
+      hint.textContent = i === n - 1 ? 'Devam' : 'Kaydırmaya devam edin';
       slides.forEach((s, k) => gsap.set(s, { zIndex: k === i ? 2 : k === prev ? 1 : 0 }));
       gsap.to(slides[i], { autoAlpha: 1, duration: reduce ? 0 : 0.9, ease: 'power2.inOut', overwrite: true });
       if (prev >= 0) gsap.to(slides[prev], { autoAlpha: 0, duration: reduce ? 0 : 0.9, delay: reduce ? 0 : 0.15, ease: 'power2.inOut', overwrite: true });
@@ -157,6 +165,16 @@ const slides = await Promise.all(services.map(async (s) => ({ s, entry: await ge
   .show__list li:not(.is-active) a:hover .show__name { color: rgb(255 255 255 / 0.85); }
   .show__bar { position: absolute; left: 0; right: 0; top: -1px; height: 1px; overflow: hidden; }
   .show__bar span { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
+
+  .show__hint {
+    grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
+    padding-top: 1rem; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(255 255 255 / 0.7);
+  }
+  .show__count { font-variant-numeric: tabular-nums; }
+  .show__count [data-count] { color: #fff; }
+  .show__scroll { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .show__arrow { display: inline-block; animation: nudge 1.8s var(--ease) infinite; }
+  @keyframes nudge { 0%, 100% { transform: translateY(-2px); opacity: 0.6; } 50% { transform: translateY(4px); opacity: 1; } }
 
   @media (max-width: 900px) {
     .show__inner { grid-template-columns: 1fr; gap: 1rem; }

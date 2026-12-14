@@ -1,40 +1,58 @@
 ---
-// Ana sayfa açılışı: yazısız, ekranı dolduran üç görsel (mobilde kaydırmalı)
+// Ana sayfa açılışı: iki sıra, zıt yönlerde kendiliğinden akan görsel şeridi (sonsuz döngü).
+// Üzerine gelince durur; prefers-reduced-motion'da akış yok, elle kaydırılır.
 import type { CollectionEntry } from 'astro:content';
 import Img from './Img.astro';
 import { link } from '../data/url';
 interface Props { projects: CollectionEntry<'projects'>[] }
 const { projects } = Astro.props;
+const rows = [projects.filter((_, i) => i % 2 === 0), projects.filter((_, i) => i % 2 === 1)];
 ---
-<section class="hero" aria-label="Seçili kareler">
-  {projects.map((p, i) => (
-    <a href={link(`/isler/${p.id}`)} class={`hero__item hero__item--${i}`}>
-      <Img class="hero__img" src={p.data.cover} alt={p.data.coverAlt} widths={[600, 1000, 1400, 2000]}
-        sizes={i === 1 ? '(min-width: 900px) 25vw, 80vw' : '(min-width: 900px) 40vw, 80vw'}
-        loading="eager" fetchpriority={i === 0 ? 'high' : 'auto'} />
-      <span class="hero__cap">{p.data.title}</span>
-    </a>
+<section class="marquee" aria-label="Seçili kareler">
+  {rows.map((row, r) => (
+    <div class:list={['marquee__row', r === 1 && 'marquee__row--reverse']}>
+      <div class="marquee__track">
+        {[0, 1].map((copy) => row.map((p, i) => (
+          <a href={link(`/isler/${p.id}`)} class="marquee__item" style={`aspect-ratio:${p.data.cover.width}/${p.data.cover.height}`}
+             aria-hidden={copy === 1 ? 'true' : undefined} tabindex={copy === 1 ? -1 : undefined}>
+            <Img class="marquee__img" src={p.data.cover} alt={copy === 1 ? '' : p.data.coverAlt} widths={[400, 700, 1000]}
+              sizes="(min-width: 900px) 30vw, 60vw" loading={r === 0 && copy === 0 && i < 4 ? 'eager' : 'lazy'}
+              fetchpriority={r === 0 && copy === 0 && i === 0 ? 'high' : 'auto'} />
+            <span class="marquee__cap">{p.data.title}</span>
+          </a>
+        )))}
+      </div>
+    </div>
   ))}
 </section>
 
 <style>
-  .hero {
-    display: grid; grid-template-columns: 5fr 3fr 4fr; gap: clamp(0.4rem, 0.8vw, 0.75rem);
-    height: clamp(24rem, calc(100svh - var(--header-h) - 5rem), 52rem);
-    padding: clamp(0.4rem, 0.8vw, 0.75rem) clamp(0.4rem, 0.8vw, 0.75rem) 0;
+  .marquee {
+    --row-h: clamp(10rem, calc((100svh - var(--header-h) - 2.5rem) / 2), 26rem);
+    --gap: clamp(0.4rem, 0.8vw, 0.75rem);
+    display: grid; gap: var(--gap); padding-top: var(--gap); overflow: hidden;
   }
-  .hero__item { position: relative; display: block; overflow: hidden; border-radius: 4px; min-height: 0; }
-  .hero__item :global(.hero__img) { position: absolute; inset: 0; }
-  .hero__item :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease), opacity 0.6s var(--ease); }
-  .hero__item:hover :global(img) { transform: scale(1.03); }
-  .hero__cap {
-    position: absolute; left: 0.9rem; bottom: 0.8rem; z-index: 2; color: #fff; font-size: 0.8125rem; font-weight: 500;
-    text-shadow: 0 1px 12px rgb(0 0 0 / 0.45); opacity: 0; transform: translateY(4px); transition: all 0.4s var(--ease);
+  .marquee__row { overflow: hidden; height: var(--row-h); }
+  .marquee__track { display: flex; gap: var(--gap); height: 100%; width: max-content; animation: marquee 90s linear infinite; }
+  .marquee__row--reverse .marquee__track { animation-direction: reverse; animation-duration: 110s; }
+  .marquee:hover .marquee__track { animation-play-state: paused; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - var(--gap) / 2)); } }
+
+  .marquee__item { position: relative; display: block; height: 100%; flex: none; overflow: hidden; border-radius: 4px; background: var(--bg-2); }
+  .marquee__item :global(.marquee__img) { position: absolute; inset: 0; }
+  .marquee__item :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease), opacity 0.6s var(--ease); }
+  .marquee__item:hover :global(img) { transform: scale(1.04); }
+  .marquee__cap {
+    position: absolute; left: 0.8rem; bottom: 0.7rem; z-index: 2; color: #fff; font-size: 0.8125rem; font-weight: 500;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.5); opacity: 0; transform: translateY(4px); transition: all 0.35s var(--ease);
   }
-  .hero__item:hover .hero__cap, .hero__item:focus-visible .hero__cap { opacity: 1; transform: none; }
-  @media (max-width: 900px) {
-    .hero { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; height: 70svh; }
-    .hero__item { flex: 0 0 82%; scroll-snap-align: center; }
-    .hero__cap { opacity: 1; transform: none; }
+  .marquee__item:hover .marquee__cap, .marquee__item:focus-visible .marquee__cap { opacity: 1; transform: none; }
+
+  @media (max-width: 700px) {
+    .marquee { --row-h: clamp(9rem, 30svh, 15rem); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee__row { overflow-x: auto; }
+    .marquee__track { animation: none; }
   }
 </style>
