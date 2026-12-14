@@ -1,0 +1,75 @@
+---
+// Proje sayfasında kaydırınca beliren alt bar: önceki/sonraki proje, fotoğraf sayacı, tüm işler.
+// Klavye: ← → önceki/sonraki proje (tam ekran görüntüleyici kapalıyken).
+import type { CollectionEntry } from 'astro:content';
+import { link } from '../data/url';
+interface Props { prev: CollectionEntry<'projects'>; next: CollectionEntry<'projects'>; total: number }
+const { prev, next, total } = Astro.props;
+---
+<nav class="pnav" data-pnav aria-label="Proje gezinme">
+  <a class="pnav__side pnav__prev" href={link(`/isler/${prev.id}`)} data-pnav-prev>
+    <span aria-hidden="true">←</span><span class="pnav__label">{prev.data.title}</span>
+  </a>
+  <span class="pnav__sep" aria-hidden="true"></span>
+  <span class="pnav__count" aria-live="off"><span data-pnav-index>1</span> / {total}</span>
+  <span class="pnav__sep" aria-hidden="true"></span>
+  <a class="pnav__all" href={link('/isler')} aria-label="Tüm işler">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect width="6" height="6" rx="1"/><rect x="8" width="6" height="6" rx="1"/><rect y="8" width="6" height="6" rx="1"/><rect x="8" y="8" width="6" height="6" rx="1"/></svg>
+    <span class="pnav__label">Tüm işler</span>
+  </a>
+  <span class="pnav__sep" aria-hidden="true"></span>
+  <a class="pnav__side pnav__next" href={link(`/isler/${next.id}`)} data-pnav-next>
+    <span class="pnav__label">{next.data.title}</span><span aria-hidden="true">→</span>
+  </a>
+</nav>
+
+<script>
+  let bound = false;
+  document.addEventListener('astro:page-load', () => {
+    const nav = document.querySelector<HTMLElement>('[data-pnav]');
+    if (!nav) return;
+    const idx = nav.querySelector<HTMLElement>('[data-pnav-index]')!;
+    const head = document.querySelector('.phead');
+    const end = document.querySelector('.more');
+    let pastHead = false, atEnd = false;
+    const update = () => nav.classList.toggle('is-visible', pastHead && !atEnd && !document.documentElement.classList.contains('lb-open'));
+    if (head) new IntersectionObserver(([e]) => { pastHead = !e.isIntersecting; update(); }).observe(head);
+    if (end) new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; update(); }, { rootMargin: '0px 0px -30% 0px' }).observe(end);
+    document.addEventListener('viewer:index', (e: any) => { idx.textContent = String(e.detail.index + 1); });
+    document.addEventListener('viewer:mode', (e: any) => nav.classList.toggle('is-grid', e.detail === 'grid'));
+    new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    if (!bound) {
+      bound = true;
+      document.addEventListener('keydown', (e) => {
+        const n = document.querySelector<HTMLElement>('[data-pnav]');
+        if (!n || document.documentElement.classList.contains('lb-open')) return;
+        const t = e.target as HTMLElement;
+        if (t.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === 'ArrowRight') n.querySelector<HTMLAnchorElement>('[data-pnav-next]')?.click();
+        if (e.key === 'ArrowLeft') n.querySelector<HTMLAnchorElement>('[data-pnav-prev]')?.click();
+      });
+    }
+  });
+</script>
+
+<style>
+  .pnav {
+    position: fixed; left: 50%; bottom: 1.25rem; z-index: 40; transform: translate(-50%, 1rem); opacity: 0; pointer-events: none;
+    display: flex; align-items: center; gap: 0.25rem; padding: 0.35rem; max-width: calc(100vw - 2rem);
+    background: rgb(255 255 255 / 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.08);
+    font-size: 0.8125rem; transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+  }
+  .pnav.is-visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .pnav a { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.8rem; border-radius: 999px; white-space: nowrap; transition: background 0.2s; }
+  .pnav a:hover { background: var(--bg-2); }
+  .pnav__label { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+  .pnav__count { white-space: nowrap; padding: 0 0.6rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pnav__count span { color: var(--ink); }
+  .pnav.is-grid .pnav__count, .pnav.is-grid .pnav__count + .pnav__sep { display: none; }
+  .pnav__sep { width: 1px; height: 1rem; background: var(--line); }
+  @media (max-width: 700px) {
+    .pnav__side .pnav__label, .pnav__all .pnav__label { display: none; }
+  }
+</style>

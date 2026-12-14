@@ -3,8 +3,8 @@ import { link } from '../../data/url';
 import { getImage } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import Gallery from '../../components/Gallery.astro';
-import Img from '../../components/Img.astro';
+import ProjectViewer from '../../components/ProjectViewer.astro';
+import ProjectNav from '../../components/ProjectNav.astro';
 import ProjectTile from '../../components/ProjectTile.astro';
 import { categories } from '../../data/site';
 import { services } from '../../data/services';
@@ -15,11 +15,14 @@ export async function getStaticPaths() {
   return projects.map((project, i) => {
     const sameCat = projects.filter((p) => p.id !== project.id && p.data.category === project.data.category);
     const others = projects.filter((p) => p.id !== project.id && p.data.category !== project.data.category);
-    return { params: { slug: project.id }, props: { project, more: [...sameCat, ...others].slice(0, 6) } };
+    const prev = projects[(i - 1 + projects.length) % projects.length];
+    const next = projects[(i + 1) % projects.length];
+    return { params: { slug: project.id }, props: { project, prev, next, more: [...sameCat, ...others].slice(0, 6) } };
   });
 }
 
-const { project, more } = Astro.props;
+const { project, prev, next, more } = Astro.props;
+const images = [{ src: project.data.cover, alt: project.data.coverAlt }, ...project.data.gallery.map((g) => ({ src: g.src, alt: g.alt }))];
 const { Content } = await render(project);
 const hasStory = !!project.body && !project.body.trim().startsWith('TODO');
 const d = project.data;
@@ -42,14 +45,14 @@ const jsonLd = [
 ---
 <Base title={title} description={description} image={og.src} type="article" jsonLd={jsonLd}>
   <header class="container phead">
-    <a href={link('/')} class="eyebrow back link-line">← Tüm işler</a>
+    <a href={link('/isler')} class="eyebrow back link-line">← Tüm işler</a>
     <h1>{d.title}</h1>
     <p class="phead__meta">{meta.join(' · ')}</p>
     {hasStory ? <div class="prose"><Content /></div> : <p class="lead">{d.summary}</p>}
   </header>
 
-  <div class="pcover"><Img src={d.cover} alt={d.coverAlt} widths={[700, 1200, 1800]} sizes="(min-width: 1180px) 1100px, 100vw" loading="eager" fetchpriority="high" /></div>
-  <Gallery items={d.gallery} />
+  <ProjectViewer items={images} />
+  <ProjectNav prev={prev} next={next} total={images.length} />
 
   <section class="container pinfo">
     <dl>
@@ -73,8 +76,6 @@ const jsonLd = [
   .back { margin-bottom: 0.5rem; }
   .phead__meta { color: var(--muted); font-size: 0.9rem; }
   .phead .lead, .phead .prose { margin-top: 0.5rem; max-width: 44rem; }
-  .pcover { max-width: 1100px; margin: 0 auto clamp(0.5rem, 1vw, 0.75rem); padding-inline: var(--gutter); }
-  .pcover :global(img) { width: 100%; height: auto; background: var(--bg-2); }
   .pinfo { max-width: calc(1100px + var(--gutter) * 2); padding-block: clamp(2rem, 4vw, 3rem); display: grid; gap: 1.5rem; justify-items: start; }
   .pinfo dl { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; font-size: 0.9rem; }
   .pinfo dt { color: var(--muted); font-size: var(--fs-small); }
