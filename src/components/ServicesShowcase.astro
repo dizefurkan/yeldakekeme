@@ -1,6 +1,7 @@
 ---
-// "Neler çekiyorum": arka planda hizmet görselleri yavaşça yakınlaşarak ve çapraz geçişle değişir (GSAP).
-// Bir hizmetin üzerine gelince onun görseline geçer ve durur. prefers-reduced-motion'da otomatik geçiş yok.
+// "Neler çekiyorum": kaydırmaya bağlı (scroll-driven) hizmet vitrini.
+// Bölüm ekrana sabitlenir; kaydırdıkça sırayla her hizmet aktif olur ve arka plan görseli değişir.
+// Aktif olmayan hizmete tıklamak oraya kaydırır; aktif hizmete tıklamak hizmet sayfasını açar.
 import { getEntry } from 'astro:content';
 import Img from './Img.astro';
 import { services } from '../data/services';
@@ -8,141 +9,159 @@ import { link } from '../data/url';
 
 const slides = await Promise.all(services.map(async (s) => ({ s, entry: await getEntry('projects', s.image) })));
 ---
-<section class="show" data-showcase aria-labelledby="show-title">
-  <div class="show__bg" aria-hidden="true">
-    {slides.map(({ entry }, i) => entry && (
-      <div class:list={['show__slide', { 'is-active': i === 0 }]} data-slide={i}>
-        <Img class="show__img" src={entry.data.cover} alt="" widths={[1000, 1600, 2000]} sizes="100vw" />
-      </div>
-    ))}
-    <div class="show__shade"></div>
-  </div>
-
-  {slides.map(({ entry }, i) => entry && (
-    <a class:list={['show__credit', { 'is-active': i === 0 }]} data-credit={i} href={link(`/isler/${entry.id}`)}>
-      Fotoğraf: {entry.data.title}
-    </a>
-  ))}
-
-  <div class="container show__inner">
-    <h2 id="show-title" class="show__title">Neler çekiyorum</h2>
-    <ol class="show__list">
-      {slides.map(({ s, entry }, i) => (
-        <li class:list={{ 'is-active': i === 0 }} data-item={i}>
-          <a href={link(`/hizmetler/${s.slug}`)}>
-            <span class="show__num">{String(i + 1).padStart(2, '0')}</span>
-            <span class="show__text">
-              <span class="show__name">{s.title}</span>
-              <span class="show__teaser">{s.teaser}</span>
-            </span>
-            <span class="show__arrow" aria-hidden="true">→</span>
-          </a>
-          <span class="show__bar" aria-hidden="true"><span></span></span>
-        </li>
+<section class="show" data-showcase aria-labelledby="show-title" style={`--n:${slides.length}`}>
+  <div class="show__sticky">
+    <div class="show__bg" aria-hidden="true">
+      {slides.map(({ entry }, i) => entry && (
+        <div class:list={['show__slide', { 'is-active': i === 0 }]} data-slide={i}>
+          <Img class="show__img" src={entry.data.cover} alt="" widths={[1000, 1600, 2000]} sizes="100vw" />
+        </div>
       ))}
-    </ol>
+      <div class="show__shade"></div>
+    </div>
+
+    {slides.map(({ entry }, i) => entry && (
+      <a class:list={['show__credit', { 'is-active': i === 0 }]} data-credit={i} href={link(`/isler/${entry.id}`)}>
+        Fotoğraf: {entry.data.title}
+      </a>
+    ))}
+
+    <div class="container show__inner">
+      <h2 id="show-title" class="show__title">Neler çekiyorum</h2>
+      <ol class="show__list">
+        {slides.map(({ s }, i) => (
+          <li class:list={{ 'is-active': i === 0 }} data-item={i}>
+            <a href={link(`/hizmetler/${s.slug}`)} aria-describedby={`show-teaser-${i}`}>
+              <span class="show__num">{String(i + 1).padStart(2, '0')}</span>
+              <span class="show__text">
+                <span class="show__name">{s.title}</span>
+                <span class="show__teaser" id={`show-teaser-${i}`}>{s.teaser}</span>
+              </span>
+              <span class="show__more">Detaylar <span aria-hidden="true">→</span></span>
+            </a>
+            <span class="show__bar" aria-hidden="true"><span></span></span>
+          </li>
+        ))}
+      </ol>
+    </div>
   </div>
 </section>
 
 <script>
   import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
 
-  const DURATION = 5.5; // saniye / slayt
+  let triggers: ScrollTrigger[] = [];
 
   function setup(root: HTMLElement) {
-    if (root.dataset.ready) return;
-    root.dataset.ready = '1';
     const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
+    const imgs = slides.map((s) => s.querySelector('img'));
     const items = [...root.querySelectorAll<HTMLElement>('[data-item]')];
     const credits = [...root.querySelectorAll<HTMLElement>('[data-credit]')];
     const bars = items.map((it) => it.querySelector<HTMLElement>('.show__bar span')!);
+    const n = slides.length;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let current = 0;
-    let paused = false;
-    let inView = false;
-    let barTween: gsap.core.Tween | null = null;
-    let zoomTween: gsap.core.Tween | null = null;
+    let current = -1;
 
     gsap.set(slides, { autoAlpha: 0 });
-    gsap.set(slides[0], { autoAlpha: 1 });
 
-    function go(next: number, instant = false) {
-      if (next === current && !instant) return;
-      const prev = slides[current];
-      const el = slides[next];
-      items.forEach((it, i) => it.classList.toggle('is-active', i === next));
-      credits.forEach((c, i) => c.classList.toggle('is-active', i === next));
-      gsap.set(el, { zIndex: 2 });
-      gsap.set(prev, { zIndex: 1 });
-      gsap.to(el, { autoAlpha: 1, duration: instant ? 0 : 1.2, ease: 'power2.inOut' });
-      gsap.to(prev, { autoAlpha: 0, duration: instant ? 0 : 1.2, delay: instant ? 0 : 0.2, ease: 'power2.inOut' });
-      current = next;
-      play();
+    function activate(i: number) {
+      if (i === current) return;
+      const prev = current;
+      current = i;
+      items.forEach((it, k) => it.classList.toggle('is-active', k === i));
+      credits.forEach((c, k) => c.classList.toggle('is-active', k === i));
+      slides.forEach((s, k) => gsap.set(s, { zIndex: k === i ? 2 : k === prev ? 1 : 0 }));
+      gsap.to(slides[i], { autoAlpha: 1, duration: reduce ? 0 : 0.9, ease: 'power2.inOut', overwrite: true });
+      if (prev >= 0) gsap.to(slides[prev], { autoAlpha: 0, duration: reduce ? 0 : 0.9, delay: reduce ? 0 : 0.15, ease: 'power2.inOut', overwrite: true });
     }
+    activate(0);
 
-    function play() {
-      barTween?.kill();
-      zoomTween?.kill();
-      bars.forEach((b, i) => gsap.set(b, { scaleX: i === current ? 0 : 0 }));
-      const img = slides[current].querySelector('img');
-      if (!reduce && img) {
-        zoomTween = gsap.fromTo(img, { scale: 1.08, xPercent: 0 }, { scale: 1, xPercent: current % 2 ? -1.5 : 1.5, duration: DURATION + 1.5, ease: 'none' });
-      }
-      if (reduce || paused || !inView) return;
-      barTween = gsap.to(bars[current], {
-        scaleX: 1, duration: DURATION, ease: 'none',
-        onComplete: () => go((current + 1) % slides.length),
-      });
-    }
-
-    items.forEach((it, i) => {
-      const a = it.querySelector('a')!;
-      const enter = () => { paused = true; go(i); barTween?.kill(); gsap.set(bars[i], { scaleX: 1 }); };
-      a.addEventListener('pointerenter', enter);
-      a.addEventListener('focus', enter);
+    // Kaydırma ilerlemesi → aktif hizmet, ilerleme çizgisi, yavaş yakınlaşma
+    const st = ScrollTrigger.create({
+      trigger: root,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate(self) {
+        const pos = Math.min(self.progress * n, n - 0.0001);
+        const i = Math.floor(pos);
+        const local = pos - i;
+        activate(i);
+        bars.forEach((b, k) => gsap.set(b, { scaleX: k < i ? 0 : k === i ? local : 0 }));
+        if (!reduce && imgs[i]) gsap.set(imgs[i], { scale: 1.08 - 0.08 * local });
+      },
     });
-    root.querySelector('.show__list')!.addEventListener('pointerleave', () => { paused = false; play(); });
+    triggers.push(st);
 
-    // Görünür değilken durdur (pil ve işlemci için)
-    new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView && !paused) play(); else barTween?.pause(); }, { threshold: 0.25 }).observe(root);
+    // Tıklama: aktif değilse o hizmetin bölümüne kaydır; aktifse sayfaya git
+    items.forEach((it, i) => {
+      it.querySelector('a')!.addEventListener('click', (e) => {
+        if (i === current) return; // ikinci tıklama: link normal çalışır
+        e.preventDefault();
+        const top = st.start + ((i + 0.5) / n) * (st.end - st.start);
+        const lenis = (window as any).__lenis;
+        if (lenis) lenis.scrollTo(top, { duration: 1.1 });
+        else window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+      });
+    });
   }
 
   document.addEventListener('astro:page-load', () => {
     document.querySelectorAll<HTMLElement>('[data-showcase]').forEach(setup);
+    ScrollTrigger.refresh();
   });
+  document.addEventListener('astro:before-swap', () => { triggers.forEach((t) => t.kill()); triggers = []; });
 </script>
 
 <style>
-  .show { position: relative; isolation: isolate; overflow: hidden; color: #fff; margin-top: clamp(3rem, 6vw, 5rem); min-height: clamp(34rem, 88svh, 52rem); display: flex; align-items: flex-end; }
+  /* Her hizmet için ~70vh kaydırma alanı + bir ekran */
+  .show { position: relative; height: calc(100svh + var(--n) * 70svh); margin-top: clamp(3rem, 6vw, 5rem); color: #fff; }
+  .show__sticky {
+    position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate;
+    display: flex; align-items: flex-end;
+  }
   .show__bg { position: absolute; inset: 0; z-index: -1; background: #1a1917; }
   .show__slide { position: absolute; inset: 0; }
   .show__slide :global(.show__img) { position: absolute; inset: 0; background: #1a1917; }
-  .show__slide :global(img) { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; will-change: transform; }
-  .show__shade { position: absolute; inset: 0; z-index: 3; background: linear-gradient(180deg, rgb(0 0 0 / 0.2) 0%, rgb(0 0 0 / 0.35) 45%, rgb(0 0 0 / 0.78) 100%), linear-gradient(90deg, rgb(0 0 0 / 0.35) 0%, rgb(0 0 0 / 0) 60%); }
-  /* JS yokken: yalnızca ilk görsel */
+  .show__slide :global(img) { width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); will-change: transform; }
+  .show__shade {
+    position: absolute; inset: 0; z-index: 3;
+    background: linear-gradient(180deg, rgb(0 0 0 / 0.2) 0%, rgb(0 0 0 / 0.35) 45%, rgb(0 0 0 / 0.78) 100%),
+      linear-gradient(90deg, rgb(0 0 0 / 0.35) 0%, rgb(0 0 0 / 0) 60%);
+  }
   :global(html:not(.js)) .show__slide:not(.is-active) { display: none; }
+  :global(html:not(.js)) .show { height: auto; }
+  :global(html:not(.js)) .show__sticky { position: relative; height: auto; min-height: 80svh; }
 
-  .show__inner { position: relative; display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; align-items: end; padding-block: clamp(3rem, 7vw, 5.5rem); }
+  .show__credit {
+    position: absolute; z-index: 1; right: var(--gutter); top: calc(var(--header-h) + 1rem);
+    font-size: 0.75rem; color: rgb(255 255 255 / 0.7); opacity: 0; transition: opacity 0.6s; pointer-events: none;
+  }
+  .show__credit.is-active { opacity: 1; pointer-events: auto; }
+
+  .show__inner { position: relative; display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; align-items: end; padding-block: clamp(2.5rem, 6vw, 5rem); }
   .show__title { font-size: var(--fs-h2); font-weight: 500; align-self: start; }
   .show__list { list-style: none; padding: 0; display: grid; }
   .show__list li { position: relative; border-top: 1px solid rgb(255 255 255 / 0.22); }
-  .show__list a { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 1rem; align-items: baseline; padding-block: 1.1rem 1.25rem; }
+  .show__list a { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 0.25rem 1rem; align-items: baseline; padding-block: 1rem 1.15rem; }
   .show__num { font-size: 0.75rem; color: rgb(255 255 255 / 0.55); font-variant-numeric: tabular-nums; }
-  .show__text { display: grid; gap: 0.25rem; }
-  .show__name { font-size: clamp(1.15rem, 1.8vw, 1.6rem); font-weight: 500; letter-spacing: -0.02em; color: rgb(255 255 255 / 0.55); transition: color 0.5s var(--ease); }
-  .show__teaser { font-size: 0.9rem; color: rgb(255 255 255 / 0.7); max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.6s var(--ease), opacity 0.5s var(--ease); }
-  .show__arrow { opacity: 0; transform: translateX(-6px); transition: all 0.4s var(--ease); }
+  .show__text { display: grid; gap: 0.3rem; }
+  .show__name { font-size: clamp(1.15rem, 1.8vw, 1.6rem); font-weight: 500; letter-spacing: -0.02em; color: rgb(255 255 255 / 0.5); transition: color 0.5s var(--ease); }
+  /* Açıklama her zaman yer kaplar (yükseklik sabit kalsın); yalnızca aktifte görünür */
+  .show__teaser { font-size: 0.9rem; line-height: 1.45; color: rgb(255 255 255 / 0.75); opacity: 0; transition: opacity 0.5s var(--ease); }
+  .show__more { font-size: 0.8125rem; white-space: nowrap; opacity: 0; transform: translateX(-6px); transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
   .show__list li.is-active .show__name { color: #fff; }
-  .show__list li.is-active .show__teaser { max-height: 4rem; opacity: 1; }
-  .show__list li.is-active .show__arrow { opacity: 1; transform: none; }
+  .show__list li.is-active .show__teaser { opacity: 1; }
+  .show__list li.is-active .show__more { opacity: 1; transform: none; }
+  .show__list li:not(.is-active) a:hover .show__name { color: rgb(255 255 255 / 0.85); }
   .show__bar { position: absolute; left: 0; right: 0; top: -1px; height: 1px; overflow: hidden; }
   .show__bar span { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
 
-  .show__credit { position: absolute; z-index: 1; right: var(--gutter); top: 1.25rem; font-size: 0.75rem; color: rgb(255 255 255 / 0.7); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
-  .show__credit.is-active { opacity: 1; pointer-events: auto; }
-
   @media (max-width: 900px) {
-    .show__inner { grid-template-columns: 1fr; }
+    .show__inner { grid-template-columns: 1fr; gap: 1rem; }
+    .show__list a { grid-template-columns: 2rem 1fr; }
+    .show__more { grid-column: 2; }
     .show__credit { display: none; }
   }
 </style>

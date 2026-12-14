@@ -39,6 +39,7 @@ document.documentElement.classList.add('js');
 document.addEventListener('astro:page-load', () => {
   if (!lenis && !reduce()) {
     lenis = new Lenis({ duration: 1.05 });
+    (window as any).__lenis = lenis;
     const raf = (t: number) => { lenis?.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
   }
