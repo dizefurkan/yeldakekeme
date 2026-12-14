@@ -1,6 +1,6 @@
 ---
 // Ana sayfa açılışı: iki sıra, zıt yönlerde kendiliğinden akan görsel şeridi (sonsuz döngü).
-// Üzerine gelince durur; prefers-reduced-motion'da akış yok, elle kaydırılır.
+// Üzerine gelince durmaz, yumuşakça çok yavaşlar; prefers-reduced-motion'da akış yok, elle kaydırılır.
 import type { CollectionEntry } from 'astro:content';
 import Img from './Img.astro';
 import { link } from '../data/url';
@@ -8,7 +8,7 @@ interface Props { projects: CollectionEntry<'projects'>[] }
 const { projects } = Astro.props;
 const rows = [projects.filter((_, i) => i % 2 === 0), projects.filter((_, i) => i % 2 === 1)];
 ---
-<section class="marquee" aria-label="Seçili kareler">
+<section class="marquee" data-marquee aria-label="Seçili kareler">
   {rows.map((row, r) => (
     <div class:list={['marquee__row', r === 1 && 'marquee__row--reverse']}>
       <div class="marquee__track">
@@ -26,6 +26,42 @@ const rows = [projects.filter((_, i) => i % 2 === 0), projects.filter((_, i) => 
   ))}
 </section>
 
+<script>
+  // Hover'da hız: 1 → SLOW, yumuşak geçişle (CSS animasyonunun playbackRate'i ile)
+  const SLOW = 0.12;
+  const EASE_MS = 600;
+
+  function setup(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const anims = [...root.querySelectorAll<HTMLElement>('.marquee__track')].flatMap((t) => t.getAnimations());
+    if (!anims.length) return;
+    let rate = 1;
+    let frame = 0;
+    const tweenTo = (target: number) => {
+      cancelAnimationFrame(frame);
+      const from = rate;
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / EASE_MS);
+        const e = 1 - Math.pow(1 - k, 3); // easeOutCubic
+        rate = from + (target - from) * e;
+        anims.forEach((a) => a.updatePlaybackRate(rate));
+        if (k < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    };
+    root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') tweenTo(SLOW); });
+    root.addEventListener('pointerleave', () => tweenTo(1));
+    root.addEventListener('focusin', () => tweenTo(SLOW));
+    root.addEventListener('focusout', () => tweenTo(1));
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('[data-marquee]').forEach(setup);
+  });
+</script>
+
 <style>
   .marquee {
     --row-h: clamp(10rem, calc((100svh - var(--header-h) - 2.5rem) / 2), 26rem);
@@ -35,7 +71,6 @@ const rows = [projects.filter((_, i) => i % 2 === 0), projects.filter((_, i) => 
   .marquee__row { overflow: hidden; height: var(--row-h); }
   .marquee__track { display: flex; gap: var(--gap); height: 100%; width: max-content; animation: marquee 90s linear infinite; }
   .marquee__row--reverse .marquee__track { animation-direction: reverse; animation-duration: 110s; }
-  .marquee:hover .marquee__track { animation-play-state: paused; }
   @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - var(--gap) / 2)); } }
 
   .marquee__item { position: relative; display: block; height: 100%; flex: none; overflow: hidden; border-radius: 4px; background: var(--bg-2); }
