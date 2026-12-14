@@ -4,8 +4,8 @@ import Base from '../layouts/Base.astro';
 import HeroStrip from '../components/HeroStrip.astro';
 import HomeIntro from '../components/HomeIntro.astro';
 import ProjectTile from '../components/ProjectTile.astro';
+import ServicesShowcase from '../components/ServicesShowcase.astro';
 import { site } from '../data/site';
-import { services } from '../data/services';
 import { link } from '../data/url';
 import { personSchema, businessSchema } from '../data/schema';
 
@@ -28,20 +28,7 @@ const rest = projects.filter((p) => !featured.includes(p)).slice(0, 12);
     </div>
   </section>
 
-  <section class="container block services">
-    <h2 class="services__title">Neler çekiyorum</h2>
-    <ul class="services__list">
-      {services.map((s) => (
-        <li data-fade>
-          <a href={link(`/hizmetler/${s.slug}`)}>
-            <h3>{s.title}</h3>
-            <p>{s.teaser}</p>
-            <span class="services__more">Detaylar →</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </section>
+  <ServicesShowcase />
 
   <section class="container block">
     <header class="block__head">
@@ -63,20 +50,6 @@ const rest = projects.filter((p) => !featured.includes(p)).slice(0, 12);
   .rest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 2.5vw, 2.25rem) clamp(0.5rem, 1.2vw, 1rem); }
   .block__more { display: flex; justify-content: center; padding-top: clamp(2rem, 4vw, 3rem); }
 
-  .services { border-top: 1px solid var(--line); margin-top: clamp(3rem, 6vw, 5rem); padding-top: clamp(2rem, 4vw, 3rem); display: grid; grid-template-columns: 1fr 3fr; gap: 2rem; }
-  .services__list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(1.5rem, 3vw, 3rem); }
-  .services__list a { display: grid; gap: 0.35rem; padding-block: 1.1rem 1.4rem; border-top: 1px solid var(--line); }
-  .services__list li:nth-child(-n + 2) a { border-top: 0; padding-top: 0; }
-  .services__list h3 { font-size: 1.05rem; }
-  .services__list p { color: var(--ink-2); font-size: 0.9375rem; }
-  .services__more { font-size: 0.8125rem; color: var(--muted); transition: color 0.2s; }
-  .services__list a:hover .services__more { color: var(--ink); }
-
-  @media (max-width: 900px) {
-    .services { grid-template-columns: 1fr; }
-    .services__list { grid-template-columns: 1fr; }
-    .services__list li:nth-child(2) a { border-top: 1px solid var(--line); padding-top: 1.1rem; }
-  }
   @media (max-width: 1100px) { .rest { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 640px) { .featured { grid-template-columns: 1fr; } }
 </style>
