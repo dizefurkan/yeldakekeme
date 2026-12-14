@@ -1,61 +1,39 @@
 ---
-// Ana sayfa girişi: editoryal bir cümle + küçük bilgi sütunu (portre/buton yok; işler ön planda)
+// Ana sayfa girişi: ortalanmış, bol boşluklu tek cümle + müşteri satırı + tek bağlantı
 import { getCollection } from 'astro:content';
-import { site, categories } from '../data/site';
 import { link } from '../data/url';
 
 const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
-const since = Math.min(...projects.map((p) => p.data.date?.getFullYear() ?? p.data.year));
-// Öne çıkan müşteriler: featured projelerin müşterileri (tekrarsız)
-const featuredClients = [...new Set(projects.filter((p) => p.data.featured).map((p) => p.data.client))].slice(0, 6);
-const areas = Object.entries(categories)
-  .filter(([key]) => projects.some((p) => p.data.category === key))
-  .map(([, label]) => label);
+const clients = [...new Set(projects.filter((p) => p.data.featured).map((p) => p.data.client))].slice(0, 6);
 ---
 <section class="container intro">
-  <h1 class="intro__title">
-    <span class="intro__name">Yelda Kekeme</span>{' '}restoranlar, oteller ve markalar için yemeği, mekanı ve insanı fotoğraflıyor.
+  <p class="intro__place" data-fade>İstanbul · Bodrum</p>
+  <h1 class="intro__title" data-fade>
+    Restoranlar, oteller ve markalar için <em>yemeği, mekanı ve insanı</em> fotoğraflıyorum.
   </h1>
-
-  <dl class="intro__meta">
-    <div>
-      <dt>Konum</dt>
-      <dd>{site.city} · Bodrum · {since}'ten beri</dd>
-    </div>
-    <div>
-      <dt>Alanlar</dt>
-      <dd>{areas.join(', ')}</dd>
-    </div>
-    <div>
-      <dt>Seçili müşteriler</dt>
-      <dd>{featuredClients.join(', ')}</dd>
-    </div>
-    <div>
-      <dt>Çekim için</dt>
-      <dd><a class="intro__cta" href={link('/iletisim')}>İletişime geçin <span aria-hidden="true">→</span></a></dd>
-    </div>
-  </dl>
+  <p class="intro__clients" data-fade>
+    {clients.map((c, i) => <>{i > 0 && <span aria-hidden="true">/</span>}{c}</>)}
+  </p>
+  <a class="intro__cta" href={link('/iletisim')} data-fade>Birlikte çalışalım <span aria-hidden="true">→</span></a>
 </section>
 
 <style>
   .intro {
-    display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem);
-    align-items: start; padding-block: clamp(2.5rem, 6vw, 5rem);
+    display: grid; justify-items: center; text-align: center; gap: clamp(1.1rem, 2vw, 1.6rem);
+    padding-block: clamp(4rem, 11vw, 9rem);
   }
+  .intro__place { font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
   .intro__title {
-    font-size: clamp(1.5rem, 2.6vw, 2.5rem); font-weight: 500; line-height: 1.15; letter-spacing: -0.025em;
-    color: var(--muted); max-width: 22ch;
+    max-width: 24ch; font-size: clamp(1.6rem, 3.2vw, 3rem); font-weight: 400; line-height: 1.18; letter-spacing: -0.03em;
   }
-  .intro__name { color: var(--ink); }
-  .intro__meta { display: grid; gap: 0; font-size: 0.875rem; border-top: 1px solid var(--line); }
-  .intro__meta div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--line); }
-  .intro__meta dt { color: var(--muted); }
-  .intro__meta dd { color: var(--ink); }
-  .intro__cta { font-weight: 500; display: inline-flex; gap: 0.35rem; }
-  .intro__cta span { transition: transform 0.3s var(--ease); }
+  .intro__title em { font-style: normal; color: var(--muted); }
+  .intro__clients { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.9rem; font-size: 0.875rem; color: var(--ink-2); max-width: 40rem; }
+  .intro__clients span { color: var(--line); color: #c9c9c6; }
+  .intro__cta {
+    margin-top: 0.4rem; font-size: 0.9375rem; font-weight: 500; padding-bottom: 0.2rem;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size 0.4s var(--ease);
+  }
+  .intro__cta:hover { background-size: 0 1px; background-position: 100% 100%; }
+  .intro__cta span { display: inline-block; transition: transform 0.3s var(--ease); }
   .intro__cta:hover span { transform: translateX(4px); }
-  @media (max-width: 900px) {
-    .intro { grid-template-columns: 1fr; align-items: start; }
-    .intro__meta div { grid-template-columns: 7rem 1fr; }
-  }
 </style>
