@@ -23,6 +23,8 @@ export const site = {
   googleSiteVerification: '',
   // Görsel seçimleri: proje slug'ı → o projenin kapak görseli kullanılır
   heroProject: 'ume-istanbul',
+  // Ana sayfanın açılışındaki üç büyük görsel (soldan sağa; ilk ve son yatay kapaklı olmalı)
+  heroProjects: ['ume-istanbul', 'parle-yalikavak', 'birdcage33-hotel'],
   aboutProject: 'livia',
 };
 

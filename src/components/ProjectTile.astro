@@ -3,15 +3,15 @@ import { link } from '../data/url';
 import Img from './Img.astro';
 import type { CollectionEntry } from 'astro:content';
 import { categories } from '../data/site';
-interface Props { project: CollectionEntry<'projects'>; eager?: boolean }
-const { project, eager = false } = Astro.props;
+interface Props { project: CollectionEntry<'projects'>; eager?: boolean; large?: boolean }
+const { project, eager = false, large = false } = Astro.props;
 const d = project.data;
 ---
-<a href={link(`/isler/${project.id}`)} class="tile" data-category={d.category}>
-  <Img class="tile__media" src={d.cover} alt={d.coverAlt} widths={[400, 700, 1000]} sizes="(min-width: 1100px) 31vw, (min-width: 700px) 48vw, 50vw" loading={eager ? 'eager' : 'lazy'} />
+<a href={link(`/isler/${project.id}`)} class:list={['tile', { 'tile--large': large }]} data-category={d.category}>
+  <Img class="tile__media" src={d.cover} alt={d.coverAlt} widths={large ? [600, 1000, 1400] : [400, 700, 1000]} sizes={large ? '(min-width: 640px) 48vw, 100vw' : '(min-width: 1100px) 31vw, (min-width: 700px) 48vw, 50vw'} loading={eager ? 'eager' : 'lazy'} />
   <div class="tile__meta">
     <h3>{d.title}</h3>
-    <p>{categories[d.category]}</p>
+    <p>{large && d.location !== 'TODO' ? `${categories[d.category]} · ${d.location}` : categories[d.category]}</p>
   </div>
 </a>
 
@@ -21,5 +21,7 @@ const d = project.data;
   .tile :global(.tile__media img) { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s var(--ease), filter 0.4s, opacity 0.6s var(--ease); }
   .tile:hover :global(.tile__media img) { transform: scale(1.03); filter: brightness(0.92); }
   .tile__meta { padding-top: 0.65rem; }
+  .tile--large :global(.tile__media) { aspect-ratio: 5 / 6; }
+  .tile--large h3 { font-size: 1.05rem; }
   .tile__meta p { font-size: var(--fs-small); color: var(--muted); }
 </style>

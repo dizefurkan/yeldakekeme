@@ -1,0 +1,40 @@
+---
+// Ana sayfa açılışı: yazısız, ekranı dolduran üç görsel (mobilde kaydırmalı)
+import type { CollectionEntry } from 'astro:content';
+import Img from './Img.astro';
+import { link } from '../data/url';
+interface Props { projects: CollectionEntry<'projects'>[] }
+const { projects } = Astro.props;
+---
+<section class="hero" aria-label="Seçili kareler">
+  {projects.map((p, i) => (
+    <a href={link(`/isler/${p.id}`)} class={`hero__item hero__item--${i}`}>
+      <Img class="hero__img" src={p.data.cover} alt={p.data.coverAlt} widths={[600, 1000, 1400, 2000]}
+        sizes={i === 1 ? '(min-width: 900px) 25vw, 80vw' : '(min-width: 900px) 40vw, 80vw'}
+        loading="eager" fetchpriority={i === 0 ? 'high' : 'auto'} />
+      <span class="hero__cap">{p.data.title}</span>
+    </a>
+  ))}
+</section>
+
+<style>
+  .hero {
+    display: grid; grid-template-columns: 5fr 3fr 4fr; gap: clamp(0.4rem, 0.8vw, 0.75rem);
+    height: clamp(24rem, calc(100svh - var(--header-h) - 5rem), 52rem);
+    padding: clamp(0.4rem, 0.8vw, 0.75rem) clamp(0.4rem, 0.8vw, 0.75rem) 0;
+  }
+  .hero__item { position: relative; display: block; overflow: hidden; border-radius: 4px; min-height: 0; }
+  .hero__item :global(.hero__img) { position: absolute; inset: 0; }
+  .hero__item :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease), opacity 0.6s var(--ease); }
+  .hero__item:hover :global(img) { transform: scale(1.03); }
+  .hero__cap {
+    position: absolute; left: 0.9rem; bottom: 0.8rem; z-index: 2; color: #fff; font-size: 0.8125rem; font-weight: 500;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.45); opacity: 0; transform: translateY(4px); transition: all 0.4s var(--ease);
+  }
+  .hero__item:hover .hero__cap, .hero__item:focus-visible .hero__cap { opacity: 1; transform: none; }
+  @media (max-width: 900px) {
+    .hero { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; height: 70svh; }
+    .hero__item { flex: 0 0 82%; scroll-snap-align: center; }
+    .hero__cap { opacity: 1; transform: none; }
+  }
+</style>

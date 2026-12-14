@@ -2,12 +2,12 @@
 import { link, stripBase } from '../data/url';
 import { site } from '../data/site';
 const nav = [
-  { href: '/', label: 'İşler' },
+  { href: '/isler', label: 'İşler' },
   { href: '/hakkimda', label: 'Hakkımda' },
   { href: '/iletisim', label: 'İletişim' },
 ];
 const path = stripBase(Astro.url.pathname);
-const active = (href: string) => (href === '/' ? path === '/' || path.startsWith('/isler') : path.startsWith(href));
+const active = (href: string) => path.startsWith(href);
 ---
 <header class="header" transition:persist>
   <div class="container header__inner">

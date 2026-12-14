@@ -3,6 +3,7 @@ export type Service = {
   slug: string;
   title: string; // sayfa başlığı (H1)
   short: string; // menü/kart etiketi
+  teaser: string; // ana sayfadaki tek cümlelik özet
   seoTitle: string;
   seoDescription: string;
   intro: string;
@@ -15,6 +16,7 @@ export type Service = {
 export const services: Service[] = [
   {
     slug: 'restoran-fotograf-cekimi',
+    teaser: 'Tabaktan mekana, servisten şefe; restoranın atmosferini anlatan çekimler.',
     image: 'yeni-lokanta',
     title: 'Restoran Fotoğraf Çekimi',
     short: 'Restoran',
@@ -33,6 +35,7 @@ export const services: Service[] = [
   },
   {
     slug: 'menu-ve-urun-fotografi',
+    teaser: 'Menüler, dijital menüler ve ürün katalogları için tutarlı ışıkla seri çekimler.',
     image: 'fami',
     title: 'Menü ve Ürün Fotoğrafçılığı',
     short: 'Menü & Ürün',
@@ -47,6 +50,7 @@ export const services: Service[] = [
   },
   {
     slug: 'otel-ve-hospitality-fotografciligi',
+    teaser: 'Oteller ve beach club’lar için restoran, bar, havuz ve yaşam alanı kareleri.',
     image: 'birdcage33-hotel',
     title: 'Otel ve Hospitality Fotoğrafçılığı',
     short: 'Hospitality',
@@ -61,6 +65,7 @@ export const services: Service[] = [
   },
   {
     slug: 'model-ve-portre-cekimi',
+    teaser: 'Şefler, ekipler ve markalar için doğal ışıkta editoryal portreler.',
     image: 'bekir-tas',
     title: 'Model ve Portre Çekimi',
     short: 'Model & Portre',
