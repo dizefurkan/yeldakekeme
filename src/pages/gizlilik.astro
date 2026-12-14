@@ -1,0 +1,41 @@
+---
+// Not: Genel bilgilendirme metnidir; hukuki bir danışmanla gözden geçirilmesi önerilir.
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+const updated = '14 Aralık 2026';
+---
+<Base title="Gizlilik ve Çerezler" description={`${site.name} web sitesinin kişisel veriler ve çerezlerle ilgili bilgilendirme metni.`}>
+  <article class="container legal">
+    <h1>Gizlilik ve çerezler</h1>
+    <p class="eyebrow">Son güncelleme: {updated}</p>
+
+    <h2>Veri sorumlusu</h2>
+    <p>{site.name} — {site.city}. İletişim: <a class="link-line" href={`mailto:${site.email}`}>{site.email}</a></p>
+
+    <h2>İletişim formu</h2>
+    <p>
+      İletişim formuna yazdığınız ad, e-posta, telefon, mekan/marka ve mesaj bilgileri yalnızca talebinize dönüş yapmak
+      için kullanılır. Form gönderimleri, e-posta olarak iletilmesi için Web3Forms hizmeti üzerinden geçer. Bu bilgiler
+      pazarlama amacıyla kullanılmaz ve üçüncü kişilerle paylaşılmaz.
+    </p>
+
+    <h2>Çerezler ve ziyaret istatistikleri</h2>
+    <p>
+      Sitenin çalışması için zorunlu çerez kullanılmaz; çerez tercihiniz tarayıcınızda yerel olarak saklanır.
+      {site.gaMeasurementId
+        ? ' Onay vermeniz halinde, sitenin nasıl kullanıldığını anlamak için Google Analytics ile anonimleştirilmiş ziyaret istatistikleri toplanır. Onay vermezseniz Google Analytics yüklenmez. Tercihinizi sayfanın altındaki "Çerez tercihleri" bağlantısından istediğiniz zaman değiştirebilirsiniz.'
+        : ' Şu anda ziyaret istatistiği aracı kullanılmamaktadır.'}
+    </p>
+
+    <h2>Haklarınız</h2>
+    <p>
+      6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki haklarınızla (verilerinize erişme, düzeltme, silme
+      talebi gibi) ilgili taleplerinizi <a class="link-line" href={`mailto:${site.email}`}>{site.email}</a> adresine iletebilirsiniz.
+    </p>
+  </article>
+</Base>
+<style>
+  .legal { max-width: 46rem; padding-block: clamp(2rem, 5vw, 4rem); display: grid; gap: 0.9rem; color: var(--ink-2); }
+  .legal h1 { color: var(--ink); }
+  .legal h2 { color: var(--ink); font-size: 1.05rem; margin-top: 1rem; }
+</style>

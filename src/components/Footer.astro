@@ -20,10 +20,15 @@ const year = new Date().getFullYear();
       <ul>{services.map((s) => <li><a class="link-line" href={link(`/hizmetler/${s.slug}`)}>{s.title}</a></li>)}</ul>
       <ul>
         <li><a class="link-line" href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li><a class="link-line" href={whatsappLink()} target="_blank" rel="noopener">{site.phoneDisplay}</a></li>
         <li><a class="link-line" href={site.instagram} target="_blank" rel="noopener">Instagram</a></li>
         <li><a class="link-line" href={site.behance} target="_blank" rel="noopener">Behance</a></li>
       </ul>
-      <p class="eyebrow">© {year} {site.name}</p>
+      <div class="eyebrow footer__legal">
+        <p>© {year} {site.name}</p>
+        <a class="link-line" href={link('/gizlilik')}>Gizlilik ve çerezler</a>
+        {site.gaMeasurementId && <a class="link-line" href="#" data-open-consent>Çerez tercihleri</a>}
+      </div>
     </div>
   </div>
 </footer>
@@ -34,6 +39,7 @@ const year = new Date().getFullYear();
   .footer__cta .eyebrow { margin-top: 0.4rem; }
   .footer__actions { display: flex; gap: 0.5rem; }
   .footer__bottom { display: grid; grid-template-columns: 1fr 1fr auto; gap: 2rem; padding-block: 2rem 2.5rem; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--ink-2); }
+  .footer__legal { display: grid; gap: 0.3rem; align-content: start; }
   .footer__bottom ul { list-style: none; padding: 0; display: grid; gap: 0.3rem; align-content: start; }
   @media (max-width: 700px) { .footer__bottom { grid-template-columns: 1fr; } }
 </style>

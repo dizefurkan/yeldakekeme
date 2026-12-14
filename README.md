@@ -40,3 +40,10 @@ npm run import-behance   # data/clients.mjs'e göre src/content/projects/*.md ve
 - Özel domain yokken adres: `https://dizefurkan.github.io/yeldakekeme/` (alt yol `BASE_PATH` ile otomatik ayarlanır).
 - Domain bağlamak: Settings → Pages → Custom domain. Sonraki build'de linkler kendiliğinden kök adrese geçer.
 - İç linkler her zaman `src/data/url.ts` içindeki `link()` / `file()` ile yazılmalı (alt yolda çalışması için).
+
+## Entegrasyonlar (`src/data/site.ts`)
+Boş bırakılan alan sitede devre dışı kalır; doldurup push etmek yeterli.
+- **İletişim formu — `web3formsKey`:** https://web3forms.com → `yeldakekeme@gmail.com` yazıp "Create Access Key". Anahtar e-postayla gelir (herkese açık olabilir). Anahtar yokken form, ziyaretçinin e-posta uygulamasında taslak açar.
+- **Google Analytics — `gaMeasurementId`:** analytics.google.com → yeni GA4 mülkü → Web veri akışı → `G-XXXXXXXXXX`. GA yalnızca ziyaretçi çerez kutusunda "Kabul et" derse yüklenir (KVKK).
+- **Search Console — `googleSiteVerification`:** search.google.com/search-console → URL ön eki mülkü (site adresi) → "HTML etiketi" → `content="..."` içindeki değer. Doğrulandıktan sonra `sitemap-index.xml` gönderilir.
+- Gizlilik ve çerez metni: `src/pages/gizlilik.astro` (hukuki kontrol önerilir).

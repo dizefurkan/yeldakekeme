@@ -1,0 +1,30 @@
+---
+// Google Search Console doğrulaması + onaya bağlı Google Analytics 4.
+// GA, ziyaretçi "Kabul et" demeden YÜKLENMEZ (KVKK / çerez onayı). Kimlikler src/data/site.ts'te.
+import { site } from '../data/site';
+const ga = site.gaMeasurementId;
+---
+{site.googleSiteVerification && <meta name="google-site-verification" content={site.googleSiteVerification} />}
+
+{ga && (
+  <>
+    <script is:inline define:vars={{ ga }}>
+      window.__GA_ID = ga;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      window.__loadGA = function () {
+        if (window.__gaLoaded) return;
+        window.__gaLoaded = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga;
+        document.head.appendChild(s);
+        gtag('js', new Date());
+        gtag('config', ga, { send_page_view: false, anonymize_ip: true });
+        gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
+      };
+      try { if (localStorage.getItem('consent') === 'granted') window.__loadGA(); } catch (e) {}
+    </script>
+  </>
+)}
+

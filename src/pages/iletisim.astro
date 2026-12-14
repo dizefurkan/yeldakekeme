@@ -15,13 +15,14 @@ import { breadcrumbSchema, businessSchema } from '../data/schema';
       <p class="lead">Projenizi, mekanınızı ve tarihleri anlatın; size kısa sürede dönüş yapayım.</p>
       <ul class="contact__direct">
         <li><span class="eyebrow">E-posta</span><a class="link-line" href={`mailto:${site.email}`}>{site.email}</a></li>
-        <li><span class="eyebrow">WhatsApp</span><a class="link-line" href={whatsappLink()} target="_blank" rel="noopener">Mesaj gönder</a></li>
+        <li><span class="eyebrow">WhatsApp</span><a class="link-line" href={whatsappLink()} target="_blank" rel="noopener">{site.phoneDisplay}</a></li>
         <li><span class="eyebrow">Instagram</span><a class="link-line" href={site.instagram} target="_blank" rel="noopener">@yeldakekeme</a></li>
       </ul>
     </div>
 
-    <!-- TODO: Vercel'de form servisi bağlanacak (ör. Resend + API route ya da Formspree). Şimdilik e-posta taslağı açar. -->
-    <form class="form" id="contact-form">
+    <!-- Form gönderimleri Web3Forms ile site.email adresine e-posta olarak gelir (src/data/site.ts → web3formsKey).
+         Anahtar girilmemişse form, ziyaretçinin e-posta uygulamasında hazır bir taslak açar. -->
+    <form class="form" id="contact-form" data-key={site.web3formsKey} data-email={site.email} novalidate>
       <label><span class="eyebrow">Ad Soyad</span><input name="name" required autocomplete="name" /></label>
       <label><span class="eyebrow">Mekan / Marka</span><input name="company" autocomplete="organization" /></label>
       <label><span class="eyebrow">E-posta</span><input name="email" type="email" required autocomplete="email" /></label>
@@ -32,21 +33,70 @@ import { breadcrumbSchema, businessSchema } from '../data/schema';
           <option>Diğer</option>
         </select>
       </label>
-      <label class="full"><span class="eyebrow">Proje hakkında</span><textarea name="message" rows="5" required></textarea></label>
-      <button class="btn btn--solid" type="submit">Gönder</button>
+      <label class="full"><span class="eyebrow">Proje hakkında</span><textarea name="message" rows="5" required placeholder="Mekan, tarih, kaç tabak/kare, görsellerin kullanım yeri…"></textarea></label>
+      <!-- spam tuzağı: insanlar görmez -->
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <p class="form__note full">Bilgileriniz yalnızca size dönüş yapmak için kullanılır.</p>
+      <div class="form__actions full">
+        <button class="btn btn--solid" type="submit">Gönder</button>
+        <p class="form__status" role="status" aria-live="polite"></p>
+      </div>
     </form>
   </section>
 </Base>
 
 <script>
-  import { site } from '../data/site';
   document.addEventListener('astro:page-load', () => {
     const form = document.getElementById('contact-form') as HTMLFormElement | null;
-    form?.addEventListener('submit', (e) => {
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = '1';
+    const status = form.querySelector<HTMLElement>('.form__status')!;
+    const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const setStatus = (text: string, state: 'ok' | 'error' | '' = '') => { status.textContent = text; status.dataset.state = state; };
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!form.reportValidity()) return;
       const f = new FormData(form);
-      const body = [...f.entries()].map(([k, v]) => `${k}: ${v}`).join('\n');
-      location.href = `mailto:${site.email}?subject=${encodeURIComponent(`Çekim talebi — ${f.get('company') || f.get('name')}`)}&body=${encodeURIComponent(body)}`;
+      if (f.get('botcheck')) return;
+      const subject = `Çekim talebi — ${f.get('company') || f.get('name')}`;
+
+      // Anahtar yoksa: e-posta taslağı
+      if (!form.dataset.key) {
+        const body = ['name', 'company', 'email', 'phone', 'type', 'message'].map((k) => `${k}: ${f.get(k) ?? ''}`).join('\n');
+        location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        return;
+      }
+
+      button.disabled = true;
+      setStatus('Gönderiliyor…');
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            access_key: form.dataset.key,
+            subject,
+            from_name: 'yeldakekeme.com',
+            replyto: f.get('email'),
+            'Ad Soyad': f.get('name'),
+            'Mekan / Marka': f.get('company'),
+            'E-posta': f.get('email'),
+            Telefon: f.get('phone'),
+            'Çekim türü': f.get('type'),
+            Mesaj: f.get('message'),
+            botcheck: '',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) throw new Error(data.message || res.statusText);
+        form.reset();
+        setStatus('Teşekkürler! Mesajınız ulaştı, en kısa sürede dönüş yapacağım.', 'ok');
+      } catch {
+        setStatus(`Mesaj gönderilemedi. Lütfen ${form.dataset.email} adresine yazın ya da WhatsApp'tan ulaşın.`, 'error');
+      } finally {
+        button.disabled = false;
+      }
     });
   });
 </script>
@@ -67,7 +117,13 @@ import { breadcrumbSchema, businessSchema } from '../data/schema';
   }
   .form input:focus, .form select:focus, .form textarea:focus { outline: none; border-color: var(--ink); }
   .form textarea { resize: vertical; }
-  .form button { justify-self: start; }
+  .form__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+  .form__note { font-size: var(--fs-small); color: var(--muted); }
+  .form__status { font-size: 0.9rem; color: var(--ink-2); }
+  .form__status[data-state='ok'] { color: #1f7a3a; }
+  .form__status[data-state='error'] { color: #b3261e; }
+  .form button:disabled { opacity: 0.6; cursor: wait; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   @media (max-width: 800px) {
     .contact__intro, .form { grid-column: 1 / -1; }
     .form { grid-template-columns: 1fr; }

@@ -1,0 +1,55 @@
+---
+// Çerez onay kutusu (yalnızca GA kimliği tanımlıysa görünür). Onay verilmeden GA yüklenmez.
+import { site } from '../data/site';
+import { link } from '../data/url';
+const ga = site.gaMeasurementId;
+---
+{ga && (
+  <div class="consent" id="consent" hidden transition:persist>
+    <p>Siteyi geliştirmek için anonim ziyaret istatistikleri (Google Analytics) kullanmak istiyoruz. <a class="link-line" href={link('/gizlilik')}>Ayrıntılar</a></p>
+    <div class="consent__actions">
+      <button class="btn" data-consent="denied">Reddet</button>
+      <button class="btn btn--solid" data-consent="granted">Kabul et</button>
+    </div>
+  </div>
+)}
+
+<script>
+  // Banner ve sayfa geçişlerinde page_view (ClientRouter ile sayfa yenilenmediği için)
+  let first = true;
+  document.addEventListener('astro:page-load', () => {
+    const w = window as any;
+    const box = document.getElementById('consent');
+    if (box && !box.dataset.ready) {
+      box.dataset.ready = '1';
+      let choice: string | null = null;
+      try { choice = localStorage.getItem('consent'); } catch {}
+      box.hidden = !!choice;
+      box.querySelectorAll<HTMLButtonElement>('[data-consent]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const v = b.dataset.consent!;
+          try { localStorage.setItem('consent', v); } catch {}
+          box.hidden = true;
+          if (v === 'granted') w.__loadGA?.();
+        }),
+      );
+    }
+    document.querySelectorAll<HTMLElement>('[data-open-consent]').forEach((el) => {
+      if (el.dataset.ready) return;
+      el.dataset.ready = '1';
+      el.addEventListener('click', (e) => { e.preventDefault(); if (box) box.hidden = false; });
+    });
+    if (!first && w.__gaLoaded) w.gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
+    first = false;
+  });
+</script>
+
+<style>
+  .consent {
+    position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 60; max-width: 34rem; margin-left: auto;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.08); display: grid; gap: 0.75rem; font-size: 0.875rem; color: var(--ink-2);
+  }
+  .consent[hidden] { display: none; }
+  .consent__actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+</style>
